@@ -1,36 +1,80 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Belgian Marketplace Hunter
 
-## Getting Started
+Personal deal-hunting dashboard that scrapes **2dehands.be** and **marktplaats.nl** using [Firecrawl](https://firecrawl.dev), stores normalized listings in SQLite, and lets you filter results in a simple web UI.
 
-First, run the development server:
+Default search: **PS5 Pro** (custom queries supported).
+
+## Features
+
+- Scrape 2dehands.be and marktplaats.nl in parallel via Firecrawl
+- Custom search query input
+- SQLite persistence with upsert on repeat scrapes
+- Filter by price, source, and sort order
+- 30-second cooldown between scrape runs
+
+## Prerequisites
+
+- Node.js 20+
+- A Firecrawl API key
+
+## Setup
 
 ```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+cd be-marketplace-hunter
+cp .env.example .env
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+Authenticate Firecrawl (pick one):
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+```bash
+npx firecrawl-cli login --browser
+# or add FIRECRAWL_API_KEY=fc-... to .env
+```
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+Install and run:
 
-## Learn More
+```bash
+npm install
+npm run dev
+```
 
-To learn more about Next.js, take a look at the following resources:
+Open [http://localhost:3002](http://localhost:3002).
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+> **Note:** Port 3000 is often used by other apps in this workspace (e.g. CassetteCulture/Nuxt). This project defaults to **3002** to avoid conflicts. If you see a Nuxt loading screen, you're on the wrong port or project folder.
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+## Usage
 
-## Deploy on Vercel
+1. Enter a search query (default: `PS5 Pro`)
+2. Choose sources: 2dehands, Marktplaats, or both
+3. Click **Scrape now**
+4. Filter and sort results in the dashboard
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+## API
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+### `POST /api/scrape`
+
+```json
+{
+  "query": "PS5 Pro",
+  "sources": ["2dehands", "marktplaats"],
+  "maxPerSource": 60
+}
+```
+
+### `GET /api/listings`
+
+Query params: `searchQuery`, `sources`, `minPrice`, `maxPrice`, `sort`
+
+## How scraping works
+
+Both marketplaces share the Marktplaats Group JSON search API (`/lrp/api/search`). Firecrawl fetches those endpoints, results are normalized into a unified listing model, and stored in `./data/listings.db`.
+
+## Roadmap (v2)
+
+- Facebook Marketplace Belgium (browser/cookie strategy)
+- Scheduled scrapes and price-drop alerts
+- Deploy-friendly database option (Turso/Postgres)
+
+## Notes
+
+This is intended as a personal deal-hunting tool. Scrape responsibly and respect marketplace terms of service.
